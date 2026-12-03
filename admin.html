@@ -1,0 +1,29 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin – Entirely Art</title><meta name="robots" content="noindex"><link rel="stylesheet" href="css/style.css"></head>
+<body class="adm"><div class="wrap" style="padding:30px 20px 80px">
+<h1 style="font-size:2.4rem">Admin</h1>
+<p>Edit anything below. Changes save in this browser and show as a preview on the site pages. To publish them, tap <b>Download site-data.js</b> and upload it to your GitHub repository, replacing <code>data/site-data.js</code>.</p>
+<p><button class="btn" id="dl">Download site-data.js</button> <a class="btn alt" href="index.html">Preview site</a> <button class="btn alt" id="rs">Discard my edits</button> <span id="st" style="margin-left:10px;color:var(--mute)"></span></p>
+<h2>Contact and payment details</h2><p style="color:var(--mute)">Fill these in once. Anything left empty is hidden from the site. WhatsApp: digits only with country code, for example 9613123456.</p><div class="fs" id="set"></div>
+<h2 style="margin-top:36px">Quick pricing</h2>
+<p>Price per square centimetre: <input id="rate" type="number" step="0.001" value="0.035" style="width:110px"> <button class="btn alt" id="sug">Set all prices from size</button> (rounded to the nearest 5). You can still change any price below.</p>
+<h2 style="margin-top:36px">Paintings</h2>
+<table id="tb"></table>
+<h3 style="margin-top:30px">Add a painting</h3><p><input type="file" id="up" accept="image/*"> Use a straight, cropped photo of the painting only.</p>
+</div>
+<script src="data/site-data.js"></script>
+<script>
+var D;try{D=JSON.parse(localStorage.getItem('ea_draft'))}catch(e){}D=D||JSON.parse(JSON.stringify(window.EA_DATA));
+var $=function(s){return document.querySelector(s)},S=D.settings;
+function save(){localStorage.setItem('ea_draft',JSON.stringify(D));$('#st').textContent='Saved '+new Date().toLocaleTimeString()}
+var PH={instagram:'yourhandle',email:'name@email.com',whatsapp:'961XXXXXXXX',whish:'e.g. Whish number and name',omt:'e.g. OMT number and name'};var SF=[['name','Site name'],['artist','Artist name'],['tagline','Tagline'],['instagram','Instagram handle (no @)'],['email','Email'],['whatsapp','WhatsApp number (digits, with country code)'],['currency','Currency symbol'],['whish','Whish Money details'],['omt','OMT details']];
+$('#set').innerHTML=SF.map(function(f){return'<div><label>'+f[1]+'</label><input data-k="'+f[0]+'" value="'+(S[f[0]]||'').replace(/"/g,'&quot;')+'" placeholder="'+(PH[f[0]]||'')+'"></div>'}).join('')+'<div style="grid-column:1/-1"><label>About text</label><textarea data-k="about" rows="3">'+S.about+'</textarea></div>';
+document.querySelectorAll('[data-k]').forEach(function(i){i.oninput=function(){S[i.dataset.k]=i.value;save()}});
+function rows(){$('#tb').innerHTML='<tr><th></th><th>Title</th><th>Group</th><th>W cm</th><th>H cm</th><th>Year</th><th>Price</th><th>Status</th><th>Show</th><th></th></tr>'+D.paintings.map(function(p,i){return'<tr><td><img src="'+p.thumb+'" alt=""></td><td><input data-i="'+i+'" data-f="title" value="'+p.title.replace(/"/g,'&quot;')+'"></td><td><select data-i="'+i+'" data-f="group">'+S.groups.map(function(g){return'<option'+(g===p.group?' selected':'')+'>'+g+'</option>'}).join('')+'</select></td><td><input data-i="'+i+'" data-f="w" type="number" style="width:64px" value="'+p.w+'"></td><td><input data-i="'+i+'" data-f="h" type="number" style="width:64px" value="'+p.h+'"></td><td><input data-i="'+i+'" data-f="year" style="width:70px" value="'+p.year+'"></td><td><input data-i="'+i+'" data-f="price" type="number" style="width:90px" value="'+(p.price||'')+'"></td><td><select data-i="'+i+'" data-f="status"><option value="available"'+(p.status!=='sold'?' selected':'')+'>Available</option><option value="sold"'+(p.status==='sold'?' selected':'')+'>Sold</option></select></td><td><input data-i="'+i+'" data-f="show" type="checkbox" style="width:auto"'+(p.show!==false?' checked':'')+'></td><td><button class="btn alt" data-del="'+i+'" style="padding:.3em .8em">Delete</button></td></tr>'}).join('');
+ document.querySelectorAll('[data-f]').forEach(function(e){e.onchange=e.oninput=function(){var p=D.paintings[e.dataset.i],f=e.dataset.f;p[f]=e.type==='checkbox'?e.checked:e.type==='number'?(e.value===''?'':Number(e.value)):e.value;save()}});
+ document.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){if(confirm('Delete this painting from the list?')){D.paintings.splice(b.dataset.del,1);save();rows()}}})}
+rows();
+$('#sug').onclick=function(){var r=Number($('#rate').value);if(!r||!confirm('Replace every price with a size-based price?'))return;D.paintings.forEach(function(p){p.price=Math.round(p.w*p.h*r/5)*5});save();rows()};
+$('#up').onchange=function(e){var f=e.target.files[0];if(!f)return;var im=new Image();im.onload=function(){var s=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);var u=c.toDataURL('image/jpeg',.85),t=prompt('Title of this painting?','New painting');if(!t)return;D.paintings.push({id:'new-'+Date.now(),title:t,group:S.groups[0],year:new Date().getFullYear(),w:50,h:70,medium:'Oil on canvas',price:'',status:'available',show:true,img:u,thumb:u});save();rows()};im.src=URL.createObjectURL(f)};
+$('#dl').onclick=function(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.EA_DATA='+JSON.stringify(D,null,1)+';'],{type:'text/javascript'}));a.download='site-data.js';a.click()};
+$('#rs').onclick=function(){if(confirm('Discard all unpublished edits?')){localStorage.removeItem('ea_draft');location.reload()}};
+</script></body></html>
